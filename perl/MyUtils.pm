@@ -31,7 +31,7 @@ sub show_menu {
 			print $entry."\n";
 		}
 		my($response);
-		$response=<STDIN>;
+		$response=<>;
 		# handle EOF
 		if(!defined($response)) {
 			die('eof reached');
@@ -63,7 +63,7 @@ sub show_yes_no_dialog {
 		print STDOUT $question;
 		flush STDOUT;
 		my($response);
-		$response=<STDIN>;
+		$response=<>;
 		chomp($response);
 		if($response ne 'y' and $response ne 'n') {
 			next;
@@ -83,7 +83,7 @@ sub get_from_user {
 	print STDOUT $message;
 	flush STDOUT;
 	my($res);
-	$res=<STDIN>;
+	$res=<>;
 	chomp($res);
 	return $res;
 }
@@ -98,7 +98,7 @@ sub delete_work {
 	$dbh->do('DELETE FROM TbWkWorkView WHERE workId=?',undef,$f_id);
 	$dbh->do('DELETE FROM TbWkWorkReview WHERE workId=?',undef,$f_id);
 	$dbh->do('DELETE FROM TbWkWorkAlias WHERE workId=?',undef,$f_id);
-	$dbh->do('DELETE FROM TbWkWork WHERE id=?',undef,$f_id);
+	return $dbh->do('DELETE FROM TbWkWork WHERE id=?',undef,$f_id);
 }
 
 sub handle_error {

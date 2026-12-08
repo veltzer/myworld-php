@@ -41,6 +41,7 @@ sub get_movies {
 		$movieNameByImdb->{$f_externalCode}=$f_name;
 		$movieIdByImdb->{$f_externalCode}=$f_id;
 	}
+	return;
 }
 
 sub get_movies_reviews {
@@ -62,6 +63,7 @@ sub get_movies_reviews {
 		$movieWithReviews->{$f_id}=$f_review;
 		$movieRatings->{$f_id}=$f_ratingId;
 	}
+	return;
 }
 
 sub get_friends {
@@ -229,7 +231,7 @@ sub store_it {
 			die('got bad date for ['.$f_id.'], name ['.$hash->{name}.'] imdbid ['.$hash->{imdbid}.']');
 		}
 		if($do_work) {
-			$dbh->do('INSERT INTO TbWkWorkReview (ratingId,review,reviewDate,workId,reviewerId) VALUES(?,?,?,?,?)',undef,
+			return $dbh->do('INSERT INTO TbWkWorkReview (ratingId,review,reviewDate,workId,reviewerId) VALUES(?,?,?,?,?)',undef,
 				$hash->{rating},
 				$hash->{review},
 				$hash->{date},
@@ -238,6 +240,7 @@ sub store_it {
 			);
 		}
 	}
+	return;
 }
 
 # code

@@ -96,6 +96,7 @@ sub handle_authorization {
 			print "authorization: id is $id\n";
 		}
 	}
+	return;
 }
 # [person.firstname] appeared [823] times
 # [person.xmlid] appeared [824] times
@@ -156,6 +157,7 @@ sub handle_person {
 			print "person: personid is $personid\n";
 		}
 	}
+	return;
 }
 # [title.xmlid] appeared [1735] times
 # [title.description] appeared [62] times
@@ -198,7 +200,7 @@ sub handle_title {
 		my($titleid)=$dbh->last_insert_id(undef,undef,undef,undef);
 		$titles{$xmlid}=$titleid;
 		if(defined($imdbid)) {
-			$dbh->do('INSERT INTO TbWkWorkExternal (externalCode,externalId,workId) VALUES(?,?,?)',undef,
+			return $dbh->do('INSERT INTO TbWkWorkExternal (externalCode,externalId,workId) VALUES(?,?,?)',undef,
 				$imdbid,
 				$imdb_title_id,
 				$titleid,
@@ -206,6 +208,7 @@ sub handle_title {
 			#my($externalid)=$dbh->last_insert_id(undef,undef,undef,undef);
 		}
 	}
+	return;
 }
 # [person_title_role.person_id] appeared [1657] times
 # [person_title_role.role_id] appeared [1657] times
@@ -222,12 +225,13 @@ sub handle_person_title_role {
 	my($db_title_id)=$titles{$f_title_id};
 	# INSERT INTO the database
 	if($do_db) {
-		$dbh->do('INSERT INTO TbWkWorkContrib (workId,personId,typeId) VALUES(?,?,?)',undef,
+		return $dbh->do('INSERT INTO TbWkWorkContrib (workId,personId,typeId) VALUES(?,?,?)',undef,
 			$db_title_id,
 			$db_person_id,
 			$db_role_id,
 		);
 	}
+	return;
 }
 # [title_authorization.authorization_id] appeared [2234] times
 # [title_authorization.title_id] appeared [2234] times
@@ -241,11 +245,12 @@ sub handle_title_authorization {
 	my($db_title_id)=$titles{$f_title_id};
 	# INSERT INTO the database
 	if($do_db) {
-		$dbh->do('INSERT INTO TbWkWorkAuthorization (workId,authorizationId) VALUES(?,?)',undef,
+		return $dbh->do('INSERT INTO TbWkWorkAuthorization (workId,authorizationId) VALUES(?,?)',undef,
 			$db_title_id,
 			$db_authorization_id,
 		);
 	}
+	return;
 }
 # [person_title.person_id] appeared [2752] times
 # [person_title.title_id] appeared [2752] times
@@ -280,11 +285,12 @@ sub handle_person_title {
 			10,
 		);
 		my($externalid)=$dbh->last_insert_id(undef,undef,undef,undef);
-		$dbh->do('INSERT INTO TbWkWorkViewPerson (viewId,viewerId) VALUES(?,?)',undef,
+		return $dbh->do('INSERT INTO TbWkWorkViewPerson (viewId,viewerId) VALUES(?,?)',undef,
 			$externalid,
 			$db_person_id,
 		);
 	}
+	return;
 	#if($debug) {
 	#	print "db_date (view): [$db_date]\n";
 	#}
@@ -312,7 +318,7 @@ sub handle_review {
 	}
 	# INSERT INTO the database
 	if($do_db) {
-		$dbh->do('INSERT INTO TbWkWorkReview (ratingId,review,reviewDate,workId,reviewerId) VALUES(?,?,?,?,?)',undef,
+		return $dbh->do('INSERT INTO TbWkWorkReview (ratingId,review,reviewDate,workId,reviewerId) VALUES(?,?,?,?,?)',undef,
 			$f_score,
 			$f_review_text,
 			$db_date,
@@ -320,6 +326,7 @@ sub handle_review {
 			$db_person_id,
 		);
 	}
+	return;
 	#if($debug) {
 	#	print "db_date (review): [$db_date]\n";
 	#}

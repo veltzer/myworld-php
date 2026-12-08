@@ -40,7 +40,7 @@ sub insert_imdbid {
 		1,
 		$f_id
 	);
-	$dbh->commit();
+	return $dbh->commit();
 }
 
 sub get_directors {
@@ -110,7 +110,7 @@ sub replace_movie_name {
 		$movie_name,
 		$f_id
 	);
-	$dbh->commit();
+	return $dbh->commit();
 }
 
 sub my_menu {

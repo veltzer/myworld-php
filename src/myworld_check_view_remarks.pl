@@ -56,6 +56,7 @@ sub print_sorted_hash {
 		my($val)=$rev_hash->{$key};
 		print 'name is ['.$key.'], id is ['.$val.']'."\n";
 	}
+	return;
 }
 
 # code
