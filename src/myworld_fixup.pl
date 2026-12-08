@@ -3,6 +3,7 @@
 # uses
 
 use strict;
+use warnings;
 use diagnostics;
 use MyImdb qw();
 use MyUtils qw();

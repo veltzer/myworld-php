@@ -18,6 +18,7 @@ if there were images on the disk which were not imported).
 # uses
 
 use strict;
+use warnings;
 use diagnostics;
 use DBI;
 use Error qw(:try);

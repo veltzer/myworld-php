@@ -11,6 +11,7 @@ which is part of the iso-codes package.
 # uses
 
 use strict;
+use warnings;
 use diagnostics;
 use DBI;
 use Error qw(:try);

@@ -9,6 +9,7 @@ This script helps you handle todos associated with viewing.
 # uses
 
 use strict;
+use warnings;
 use diagnostics;
 use IMDB::Film qw();
 use DBI qw();

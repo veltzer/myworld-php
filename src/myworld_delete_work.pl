@@ -13,6 +13,7 @@ TODO:
 # uses
 
 use strict;
+use warnings;
 use diagnostics;
 use DBI;
 use MyImdb qw();

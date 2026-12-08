@@ -37,6 +37,7 @@ backup the database and run this...
 # uses
 
 use strict;
+use warnings;
 use diagnostics;
 use DBI;
 use XML::Twig;

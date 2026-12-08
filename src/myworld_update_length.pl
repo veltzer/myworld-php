@@ -32,6 +32,7 @@ TODO:
 # uses
 
 use strict;
+use warnings;
 use diagnostics;
 use MP3::Info qw();
 use Video::Info qw();

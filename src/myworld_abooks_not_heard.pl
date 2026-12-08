@@ -11,6 +11,7 @@ has been heard. Fix it to only retrieve works that have been viewed by "Mark Vel
 =cut
 
 use strict;
+use warnings;
 use diagnostics;
 use DBI;
 use File::Basename qw();

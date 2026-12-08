@@ -10,6 +10,7 @@ You can give those movies names etc.
 # uses
 
 use strict;
+use warnings;
 use diagnostics;
 use IMDB::Film qw();
 use DBI qw();

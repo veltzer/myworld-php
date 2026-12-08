@@ -11,6 +11,7 @@ add stuff better into the database (integrate with the works tables...).
 # uses
 
 use strict;
+use warnings;
 use diagnostics;
 use MP3::Tag qw();
 use DBI qw();

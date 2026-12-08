@@ -7,6 +7,7 @@ This script debugs the Video::Info module.
 =cut
 
 use strict;
+use warnings;
 use diagnostics;
 use Video::Info qw();
 use Data::Dumper qw();

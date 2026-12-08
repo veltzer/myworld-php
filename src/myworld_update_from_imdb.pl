@@ -18,6 +18,7 @@ TODO:
 # uses
 
 use strict;
+use warnings;
 use diagnostics;
 use IMDB::Film qw();
 use DBI qw();

@@ -1,6 +1,7 @@
 package MyImdb;
 
 use strict;
+use warnings;
 use XML::Simple qw();
 use LWP::Simple qw();
 use Data::Dumper qw();
