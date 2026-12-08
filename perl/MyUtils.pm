@@ -22,11 +22,12 @@ sub to_mysql {
 }
 
 sub show_menu {
+	my(@entries)=@_;
 	my($stop)=0;
 	my($result);
 	while(!$stop) {
-		for(my($i)=0;$i<@_;$i++) {
-			my($entry)=$_[$i];
+		for(my($i)=0;$i<@entries;$i++) {
+			my($entry)=$entries[$i];
 			print $entry."\n";
 		}
 		my($response);
@@ -39,8 +40,8 @@ sub show_menu {
 		if(length($response)!=1) {
 			next;
 		}
-		for(my($i)=0;$i<@_;$i++) {
-			my($entry)=$_[$i];
+		for(my($i)=0;$i<@entries;$i++) {
+			my($entry)=$entries[$i];
 			if($response eq substr($entry,0,1)) {
 				$result=$response;
 				$stop=1;
@@ -55,7 +56,7 @@ sub show_menu {
 }
 
 sub show_yes_no_dialog {
-	my($question)=$_[0];
+	my($question)=@_;
 	my($stop)=0;
 	my($result);
 	while(!$stop) {
@@ -78,7 +79,7 @@ sub show_yes_no_dialog {
 }
 
 sub get_from_user {
-	my($message)=$_[0];
+	my($message)=@_;
 	print STDOUT $message;
 	flush STDOUT;
 	my($res);
@@ -88,8 +89,7 @@ sub get_from_user {
 }
 
 sub delete_work {
-	my($dbh)=$_[0];
-	my($f_id)=$_[1];
+	my($dbh,$f_id)=@_;
 	$dbh->do('DELETE FROM TbWkWorkAuthorization WHERE workId=?',undef,$f_id);
 	$dbh->do('DELETE FROM TbWkWorkChapter WHERE workId=?',undef,$f_id);
 	$dbh->do('DELETE FROM TbWkWorkContrib WHERE workId=?',undef,$f_id);

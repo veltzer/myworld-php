@@ -33,8 +33,7 @@ my($do_directors)=0;
 # functions
 
 sub insert_imdbid {
-	my($f_id)=$_[0];
-	my($imdbid)=$_[1];
+	my($f_id,$imdbid)=@_;
 	$dbh->do('INSERT INTO TbWkWorkExternal (externalCode,externalId,workId) VALUES(?,?,?)',
 		undef,
 		$imdbid,
@@ -45,7 +44,7 @@ sub insert_imdbid {
 }
 
 sub get_directors {
-	my($f_id)=$_[0];
+	my($f_id)=@_;
 	my($sql)='SELECT TbIdPerson.firstname,TbIdPerson.surname FROM TbIdPerson,TbWkWorkContrib,TbWkWork WHERE TbWkWorkContrib.personId=TbIdPerson.id AND TbWkWorkContrib.workId=TbWkWork.id AND TbWkWork.id=\''.$f_id.'\'';
 	if($debug) {
 		print 'sql is ['.$sql.']'."\n";
@@ -71,7 +70,7 @@ sub get_directors {
 }
 
 sub get_views {
-	my($f_id)=$_[0];
+	my($f_id)=@_;
 	my($sql)='SELECT * FROM TbWkWorkView WHERE TbWkWorkView.workId='.$f_id.'';
 	if($debug) {
 		print 'sql is ['.$sql.']'."\n";
@@ -105,8 +104,7 @@ sub get_views {
 }
 
 sub replace_movie_name {
-	my($f_id)=$_[0];
-	my($movie_name)=$_[1];
+	my($f_id,$movie_name)=@_;
 	$dbh->do('UPDATE TbWkWork SET name=? WHERE id=?',
 		undef,
 		$movie_name,

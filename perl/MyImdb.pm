@@ -15,7 +15,7 @@ sub escapeSingleQuote {
 }
 
 sub get_movie_by_imdbid {
-	my($imdbid)=$_[0];
+	my($imdbid)=@_;
 	my($url)=URI->new('http://www.imdbapi.com');
 	$url->query_form(
 		#'r'=>'JSON', # or 'XML'
@@ -27,7 +27,7 @@ sub get_movie_by_imdbid {
 }
 
 sub get_movie_by_title {
-	my($title)=$_[0];
+	my($title)=@_;
 	#my($sr_title)=$title;
 	#$sr_title =~ s/\s/+/g;
 	#my $cmd = "curl http://www.imdbapi.com/?r=XML\\&t=\"$sr_title\" 2>\\&1";

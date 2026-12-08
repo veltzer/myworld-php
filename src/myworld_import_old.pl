@@ -57,7 +57,7 @@ my($do_commit)=1;
 # functions
 
 sub old_to_mysql {
-	my($date_string)=$_[0];
+	my($date_string)=@_;
 	print $date_string;
 	my($time);
 	$time=str2time($date_string);

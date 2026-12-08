@@ -47,7 +47,7 @@ sub my_menu {
 }
 
 sub print_sorted_hash {
-	my($hash)=$_[0];
+	my($hash)=@_;
 	my($rev_hash)={};
 	while(my($key,$val)=each(%$hash)) {
 		$rev_hash->{$val}=$key;

@@ -137,7 +137,7 @@ sub get_devices {
 }
 
 sub store_it {
-	my($hash)=$_[0];
+	my($hash)=@_;
 	if($debug) {
 		while(my($key,$val)=each(%$hash)) {
 			print $key.','.$val."\n";

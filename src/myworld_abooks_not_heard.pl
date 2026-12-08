@@ -55,7 +55,7 @@ while($rowhashref=$sth->fetchrow_hashref()) {
 $dbh->commit();
 $dbh->disconnect();
 
-open(my $output_fh, '>', $output) || die('unable to open ['.$output.'] for writing');
+my(@report);
 # now lets reviews all works
 my(@file_list)= glob("by_name/*/*");
 for(my($i)=0;$i<@file_list;$i++) {
@@ -74,7 +74,7 @@ for(my($i)=0;$i<@file_list;$i++) {
 	if(!exists($hash{$filename})) {
 		#print {$output_fh} $path."\n";
 		my($total)=Filesys::DiskUsage::du({ 'human-readable' => 1 },$path);
-		print {$output_fh} $path.' - '.$total."\n";
+		push(@report, $path.' - '.$total."\n");
 		if($debug) {
 			print 'there'."\n";
 		}
@@ -84,4 +84,6 @@ for(my($i)=0;$i<@file_list;$i++) {
 		}
 	}
 }
+open(my $output_fh, '>', $output) || die('unable to open ['.$output.'] for writing');
+print {$output_fh} @report;
 close($output_fh) || die('unable to close ['.$output.']');
