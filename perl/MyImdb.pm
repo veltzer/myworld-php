@@ -39,7 +39,7 @@ sub get_movie_by_title {
 	);
 	my($movieData)=LWP::Simple::get($url);
 	#print "movieData is $movieData\n";
-	my $xml=new XML::Simple;
+	my $xml=XML::Simple->new();
 	my $data=$xml->XMLin($movieData);
 	if($data->{response} eq "True") {
 		#my $f_director=$data->{movie}->{director};

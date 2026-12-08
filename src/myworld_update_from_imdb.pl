@@ -95,7 +95,7 @@ while($rowhashref=$sth->fetchrow_hashref()) {
 			print 'doing ['.$f_name.'], ['.$f_id.']'."\n";
 		}
 		#my($imdbObj)=new IMDB::Film(crit => $imdb_id, debug=>1);
-		my($imdbObj)=new IMDB::Film(crit => $imdb_id);
+		my($imdbObj)=IMDB::Film->new(crit => $imdb_id);
 		if($imdbObj->status) {
 			if($do_check_title) {
 				my($title)=$imdbObj->title();

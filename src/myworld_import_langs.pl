@@ -41,7 +41,7 @@ if($do_db) {
 }
 
 # Lets parse the file via DOM
-my($parser)=new XML::DOM::Parser();
+my($parser)=XML::DOM::Parser->new();
 my($doc)=$parser->parsefile($file_name);
 # do not put parens on next statement! (list context)
 my $nodes=$doc->getElementsByTagName('iso_639_entry');
