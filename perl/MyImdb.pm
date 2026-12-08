@@ -68,4 +68,4 @@ sub get_movie_by_title {
 	}
 }
 
-return 1;
+1;

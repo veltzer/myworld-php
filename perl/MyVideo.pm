@@ -72,4 +72,4 @@ sub info {
 	return %finfo;
 }
 
-return 1;
+1;

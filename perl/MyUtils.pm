@@ -136,4 +136,4 @@ sub db_connect {
 	return $dbh;
 }
 
-return 1;
+1;
