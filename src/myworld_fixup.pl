@@ -7,6 +7,7 @@ use warnings;
 use diagnostics;
 use MyImdb qw();
 use MyUtils qw();
+use Carp qw(croak);
 use DBI qw();
 
 # parameters
@@ -32,7 +33,7 @@ my($movies_saw)=0;
 my(%external_hash);
 my($id_sql)='SELECT externalCode,workId FROM TbWkWorkExternal';
 my($sth)=$dbh->prepare($id_sql);
-$sth->execute() or die 'SQL Error: ['.$DBI::errstr.']'."\n";
+$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
 my($rowhashref);
 while($rowhashref=$sth->fetchrow_hashref()) {
 	my($f_workId)=$rowhashref->{'workId'};
@@ -49,7 +50,7 @@ while($line=<>) {
 		my($f_name,$f_imdbid)=($line=~/^mark down "(.*)" imdbid "(\d{7})"$/);
 		if(exists($movies->{$f_name})) {
 			if($movies->{$f_name} ne $f_imdbid) {
-				die('bad imdb for movie ['.$f_name.']');
+				croak('bad imdb for movie ['.$f_name.']');
 			}
 		} else {
 			$movies->{$f_name}=$f_imdbid;
@@ -61,7 +62,7 @@ while($line=<>) {
 # get all movies without imdbs
 $id_sql='SELECT TbWkWork.id,TbWkWork.name FROM TbWkWork,TbWkWorkType WHERE TbWkWork.typeId=TbWkWorkType.id AND TbWkWorkType.name=\'video movie\'';
 $sth=$dbh->prepare($id_sql);
-$sth->execute() or die 'SQL Error: ['.$DBI::errstr.']'."\n";
+$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
 while($rowhashref=$sth->fetchrow_hashref()) {
 	my($f_id)=$rowhashref->{'id'};
 	my($f_name)=$rowhashref->{'name'};

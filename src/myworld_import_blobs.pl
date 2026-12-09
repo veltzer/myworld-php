@@ -20,6 +20,7 @@ if there were images on the disk which were not imported).
 use strict;
 use warnings;
 use diagnostics;
+use Carp qw(croak);
 use DBI;
 use Error qw(:try);
 use File::Find qw();
@@ -95,7 +96,7 @@ for(my($i)=0;$i<@list_small;$i++) {
 		$rows_large=$dbh->do($str_large,undef,$blob_large,$mime_large,$name);
 		$rows_orig=$dbh->do($str_orig,undef,$blob_orig,$mime_orig,$name);
 		if($rows_small!=1 || $rows_large!=1 || $rows_orig!=1) {
-			die('wrong number of rows...');
+			croak('wrong number of rows...');
 		}
 	}
 	$imported++;
@@ -107,7 +108,7 @@ if($noimage_die && $do_work) {
 	my(@arr)=$sth->fetchrow_array();
 	my($count)=$arr[0];
 	if($count!=0) {
-		die('count is ['.$count.']');
+		croak('count is ['.$count.']');
 	}
 	$sth->finish();
 }

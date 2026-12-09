@@ -13,6 +13,7 @@ use diagnostics;
 #use Video::Info qw();
 #use File::Glob ':glob';
 use IMDB::Film qw();
+use Carp qw(croak);
 use DBI;
 use MyImdb qw();
 use MyUtils qw();
@@ -26,4 +27,4 @@ my($prog)=1;
 
 # code
 
-die('do not run this script, it is deprecated...');
+croak('do not run this script, it is deprecated...');

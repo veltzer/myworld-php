@@ -7,6 +7,7 @@ use warnings;
 use diagnostics;
 use MyImdb qw();
 use MyUtils qw();
+use Carp qw(croak);
 use DBI qw();
 
 # parameters
@@ -20,6 +21,16 @@ my($stats)=1;
 # do actual inserting ?
 my($do_work)=1;
 
+# state shared between main() and the functions below
+
+my($dbh);
+my($movieNameByImdb);
+my($movieIdByImdb);
+my($movieWithReviews);
+my($movieRatings);
+my($have_movie)=0;
+my($dont_have_movie)=0;
+
 # functions
 
 sub get_movies {
@@ -28,7 +39,7 @@ sub get_movies {
 	$movieIdByImdb={};
 	$sql='SELECT TbWkWork.id,TbWkWork.name,TbWkWorkExternal.externalCode FROM TbWkWork,TbWkWorkType,TbWkWorkExternal,TbExternalType WHERE TbWkWork.typeId=TbWkWorkType.id AND TbWkWorkType.name=\'video movie\' AND TbWkWorkExternal.workId=TbWkWork.id AND TbWkWorkExternal.externalId=TbExternalType.id and TbExternalType.name=\'imdb_title_id\'';
 	$sth=$dbh->prepare($sql);
-	$sth->execute() or die 'SQL Error: ['.$DBI::errstr.']'."\n";
+	$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
 	while($rowhashref=$sth->fetchrow_hashref()) {
 		my($f_id)=$rowhashref->{'id'};
 		my($f_name)=$rowhashref->{'name'};
@@ -50,7 +61,7 @@ sub get_movies_reviews {
 	$movieRatings={};
 	$sql='SELECT TbWkWork.id,TbWkWorkReview.review,TbWkWorkReview.ratingId FROM TbWkWork,TbWkWorkReview WHERE TbWkWork.id=TbWkWorkReview.workId';
 	$sth=$dbh->prepare($sql);
-	$sth->execute() or die 'SQL Error: ['.$DBI::errstr.']'."\n";
+	$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
 	while($rowhashref=$sth->fetchrow_hashref()) {
 		my($f_id)=$rowhashref->{'id'};
 		my($f_review)=$rowhashref->{'review'};
@@ -71,7 +82,7 @@ sub get_friends {
 	my($friends)={};
 	$sql='SELECT TbIdPerson.id,TbIdPerson.firstname,TbIdPerson.surname,TbIdPerson.ordinal,TbIdPerson.remark FROM TbIdPerson,TbIdGrpPerson,TbIdGrp WHERE TbIdGrp.name=\'friends\' AND TbIdGrp.id=TbIdGrpPerson.groupId AND TbIdGrpPerson.personId=TbIdPerson.id';
 	$sth=$dbh->prepare($sql);
-	$sth->execute() or die 'SQL Error: ['.$DBI::errstr.']'."\n";
+	$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
 	while($rowhashref=$sth->fetchrow_hashref()) {
 		my($f_id)=$rowhashref->{'id'};
 		my($f_firstname)=$rowhashref->{'firstname'};
@@ -95,7 +106,7 @@ sub get_friends {
 		}
 		my($name)=join(' ',@mylist);
 		if(exists($friends->{$name})) {
-			die('duplicate ['.$name.']');
+			croak('duplicate ['.$name.']');
 		}
 		$friends->{$name}=$f_id;
 	}
@@ -107,7 +118,7 @@ sub get_locations {
 	my($locations)={};
 	$sql='SELECT id,slug FROM TbLocation';
 	$sth=$dbh->prepare($sql);
-	$sth->execute() or die 'SQL Error: ['.$DBI::errstr.']'."\n";
+	$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
 	while($rowhashref=$sth->fetchrow_hashref()) {
 		my($f_id)=$rowhashref->{'id'};
 		my($f_slug)=$rowhashref->{'slug'};
@@ -125,7 +136,7 @@ sub get_devices {
 	my($devices)={};
 	$sql='SELECT id,slug FROM TbDevice';
 	$sth=$dbh->prepare($sql);
-	$sth->execute() or die 'SQL Error: ['.$DBI::errstr.']'."\n";
+	$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
 	while($rowhashref=$sth->fetchrow_hashref()) {
 		my($f_id)=$rowhashref->{'id'};
 		my($f_slug)=$rowhashref->{'slug'};
@@ -138,62 +149,44 @@ sub get_devices {
 	return $devices;
 }
 
-sub store_it {
+sub ensure_movie {
 	my($hash)=@_;
-	if($debug) {
-		while(my($key,$val)=each(%$hash)) {
-			print $key.','.$val."\n";
-		}
-		print '================================================='."\n";
-	}
 	my($f_id);
 	if(exists($movieNameByImdb->{$hash->{imdbid}})) {
 		my($have_name)=$movieNameByImdb->{$hash->{imdbid}};
 		if($have_name ne $hash->{name}) {
-			die('bad name ['.$hash->{name}.'], imdbid ['.$hash->{imdbid}.'], have_name ['.$have_name.']');
-		} else {
-			$f_id=$movieIdByImdb->{$hash->{imdbid}};
-			if(exists($hash->{review}) || exists($hash->{rating})) {
-				if(exists($movieWithReviews->{$f_id})) {
-					print 'review is ['.$movieWithReviews->{$f_id}.']'."\n";
-					print 'ratingId is ['.$movieRatings->{$f_id}.']'."\n";
-					die('have review for movie already in db ['.$hash->{name}.'], imdbid ['.$hash->{imdbid}.'], have_name ['.$have_name.']');
-				}
-			}
-			if($hash->{tickets}) {
-				if($do_work) {
-					$dbh->do('UPDATE TbWkWork SET tickets=tickets+? WHERE id=?',undef,$hash->{tickets},$f_id);
-				}
-			}
-			$have_movie++;
+			croak('bad name ['.$hash->{name}.'], imdbid ['.$hash->{imdbid}.'], have_name ['.$have_name.']');
 		}
+		$f_id=$movieIdByImdb->{$hash->{imdbid}};
+		if(exists($hash->{review}) || exists($hash->{rating})) {
+			if(exists($movieWithReviews->{$f_id})) {
+				print 'review is ['.$movieWithReviews->{$f_id}.']'."\n";
+				print 'ratingId is ['.$movieRatings->{$f_id}.']'."\n";
+				croak('have review for movie already in db ['.$hash->{name}.'], imdbid ['.$hash->{imdbid}.'], have_name ['.$have_name.']');
+			}
+		}
+		if($hash->{tickets}) {
+			if($do_work) {
+				$dbh->do('UPDATE TbWkWork SET tickets=tickets+? WHERE id=?',undef,$hash->{tickets},$f_id);
+			}
+		}
+		$have_movie++;
+		return $f_id;
+	}
+	$dont_have_movie++;
+	if(!$do_work) {
+		return 'fake value';
+	}
+	if($hash->{tickets}) {
+		$dbh->do('INSERT INTO TbWkWork (name,typeId,tickets) VALUES(?,?,?)',undef,$hash->{name},15,$hash->{tickets});
 	} else {
-		$dont_have_movie++;
-		if($do_work) {
-			if($hash->{tickets}) {
-				$dbh->do('INSERT INTO TbWkWork (name,typeId,tickets) VALUES(?,?,?)',undef,$hash->{name},15,$hash->{tickets});
-				$f_id=$dbh->last_insert_id(undef,undef,undef,undef);
-			} else {
-				$dbh->do('INSERT INTO TbWkWork (name,typeId) VALUES(?,?)',undef,$hash->{name},15);
-				$f_id=$dbh->last_insert_id(undef,undef,undef,undef);
-			}
-		} else {
-			$f_id='fake value';
-		}
+		$dbh->do('INSERT INTO TbWkWork (name,typeId) VALUES(?,?)',undef,$hash->{name},15);
 	}
-	# now I have $f_id
-	if(!exists($hash->{date})) {
-		$hash->{date}=undef;
-	}
-	if(!exists($hash->{remark})) {
-		$hash->{remark}=undef;
-	}
-	if(!exists($hash->{device})) {
-		die('dont have device for ['.$hash->{name}.']');
-	}
-	if(!exists($hash->{location})) {
-		die('dont have location for ['.$hash->{name}.']');
-	}
+	return $dbh->last_insert_id(undef,undef,undef,undef);
+}
+
+sub insert_view {
+	my($hash,$f_id)=@_;
 	my($view_id);
 	if($do_work) {
 		$dbh->do('INSERT INTO TbWkWorkView (endViewDate,workId,remark,deviceId,locationId) VALUES(?,?,?,?,?)',undef,
@@ -209,76 +202,83 @@ sub store_it {
 			1,
 		);
 	}
-	# insert the with people
-	if(exists($hash->{with})) {
-		my($arr)=$hash->{with};
-		for(my($i)=0;$i<scalar(@$arr);$i++) {
-			my($curr)=$arr->[$i];
-			#print 'doing with ['.$curr.'] for ['.$hash->{name}.']'."\n";
-			if($do_work) {
-				$dbh->do('INSERT INTO TbWkWorkViewPerson (viewId,viewerId) VALUES(?,?)',undef,
-					$view_id,
-					$curr,
-				);
-			}
-		}
+	return $view_id;
+}
+
+sub insert_with_people {
+	my($hash,$view_id)=@_;
+	if(!exists($hash->{with})) {
+		return;
 	}
-	if(exists($hash->{rating})) {
-		if(!exists($hash->{review})) {
-			die('got rating without review for ['.$f_id.'], name ['.$hash->{name}.'] imdbid ['.$hash->{imdbid}.']');
-		}
-		if(!defined($hash->{date})) {
-			die('got bad date for ['.$f_id.'], name ['.$hash->{name}.'] imdbid ['.$hash->{imdbid}.']');
-		}
+	my($arr)=$hash->{with};
+	for(my($i)=0;$i<scalar(@$arr);$i++) {
+		my($curr)=$arr->[$i];
+		#print 'doing with ['.$curr.'] for ['.$hash->{name}.']'."\n";
 		if($do_work) {
-			return $dbh->do('INSERT INTO TbWkWorkReview (ratingId,review,reviewDate,workId,reviewerId) VALUES(?,?,?,?,?)',undef,
-				$hash->{rating},
-				$hash->{review},
-				$hash->{date},
-				$f_id,
-				1,
+			$dbh->do('INSERT INTO TbWkWorkViewPerson (viewId,viewerId) VALUES(?,?)',undef,
+				$view_id,
+				$curr,
 			);
 		}
 	}
 	return;
 }
 
-# code
-
-die('do not use me! I'm already imported');
-
-my($dbh)=MyUtils::db_connect();
-my($locations)=get_locations();
-my($devices)=get_devices();
-my($friends)=get_friends();
-my($movieNameByImdb);
-my($movieIdByImdb);
-my($movieWithReviews);
-my($movieRatings);
-get_movies();
-get_movies_reviews();
-my($have_movie)=0;
-my($dont_have_movie)=0;
-
-my($line);
-my($hash)={};
-$hash->{with}=[];
-my($started)=0;
-while($line=<>) {
-	my($handled)=0;
-	chomp($line);
-	if($line=~/^mark down "(.*)" imdbid "(\d{7})"$/) {
-		if($started) {
-			store_it($hash);
-		}
-		$hash={};
-		$hash->{with}=[];
-		my($f_name,$f_imdbid)=($line=~/^mark down "(.*)" imdbid "(\d{7})"$/);
-		$hash->{name}=$f_name;
-		$hash->{imdbid}=$f_imdbid;
-		$started=1;
-		$handled=1;
+sub insert_review {
+	my($hash,$f_id)=@_;
+	if(!exists($hash->{rating})) {
+		return;
 	}
+	if(!exists($hash->{review})) {
+		croak('got rating without review for ['.$f_id.'], name ['.$hash->{name}.'] imdbid ['.$hash->{imdbid}.']');
+	}
+	if(!defined($hash->{date})) {
+		croak('got bad date for ['.$f_id.'], name ['.$hash->{name}.'] imdbid ['.$hash->{imdbid}.']');
+	}
+	if($do_work) {
+		return $dbh->do('INSERT INTO TbWkWorkReview (ratingId,review,reviewDate,workId,reviewerId) VALUES(?,?,?,?,?)',undef,
+			$hash->{rating},
+			$hash->{review},
+			$hash->{date},
+			$f_id,
+			1,
+		);
+	}
+	return;
+}
+
+sub store_it {
+	my($hash)=@_;
+	if($debug) {
+		while(my($key,$val)=each(%$hash)) {
+			print $key.','.$val."\n";
+		}
+		print '================================================='."\n";
+	}
+	my($f_id)=ensure_movie($hash);
+	# now I have $f_id
+	if(!exists($hash->{date})) {
+		$hash->{date}=undef;
+	}
+	if(!exists($hash->{remark})) {
+		$hash->{remark}=undef;
+	}
+	if(!exists($hash->{device})) {
+		croak('dont have device for ['.$hash->{name}.']');
+	}
+	if(!exists($hash->{location})) {
+		croak('dont have location for ['.$hash->{name}.']');
+	}
+	my($view_id)=insert_view($hash,$f_id);
+	# insert the with people
+	insert_with_people($hash,$view_id);
+	return insert_review($hash,$f_id);
+}
+
+# handle one field line of an entry, return whether the line was recognised
+sub handle_field_line {
+	my($line,$hash,$locations,$devices,$friends)=@_;
+	my($handled)=0;
 	if($line=~/^\ttickets: (.*)$/) {
 		my($f_tickets)=($line=~/^\ttickets: (.*)$/);
 		$hash->{tickets}=$f_tickets;
@@ -294,7 +294,7 @@ while($line=<>) {
 	if($line=~/^\tlocation: (.*)$/) {
 		my($f_location)=($line=~/^\tlocation: (.*)$/);
 		if(!exists($locations->{$f_location})) {
-			die('bad location ['.$f_location.']');
+			croak('bad location ['.$f_location.']');
 		}
 		$f_location=$locations->{$f_location};
 		$hash->{location}=$f_location;
@@ -303,7 +303,7 @@ while($line=<>) {
 	if($line=~/^\tdevice: (.*)$/) {
 		my($f_device)=($line=~/^\tdevice: (.*)$/);
 		if(!exists($devices->{$f_device})) {
-			die('bad device ['.$f_device.']');
+			croak('bad device ['.$f_device.']');
 		}
 		$f_device=$devices->{$f_device};
 		$hash->{device}=$f_device;
@@ -312,7 +312,7 @@ while($line=<>) {
 	if($line=~/^\twith: (.*)$/) {
 		my($f_with)=($line=~/^\twith: (.*)$/);
 		if(!exists($friends->{$f_with})) {
-			die('bad friend ['.$f_with.']');
+			croak('bad friend ['.$f_with.']');
 		}
 		$f_with=$friends->{$f_with};
 		push($hash->{with},$f_with);
@@ -334,17 +334,61 @@ while($line=<>) {
 		$hash->{review}=$f_review;
 		$handled=1;
 	}
-	# if the line is bizzare...
-	if($handled eq 0) {
-		die('bad line ['.$line.']');
+	return $handled;
+}
+
+sub refuse_to_run {
+	croak('do not use me! I\'m already imported');
+}
+
+sub main {
+	refuse_to_run();
+	$dbh=MyUtils::db_connect();
+	my($locations)=get_locations();
+	my($devices)=get_devices();
+	my($friends)=get_friends();
+	get_movies();
+	get_movies_reviews();
+
+	my($line);
+	my($hash)={};
+	$hash->{with}=[];
+	my($started)=0;
+	while($line=<>) {
+		my($handled)=0;
+		chomp($line);
+		if($line=~/^mark down "(.*)" imdbid "(\d{7})"$/) {
+			if($started) {
+				store_it($hash);
+			}
+			$hash={};
+			$hash->{with}=[];
+			my($f_name,$f_imdbid)=($line=~/^mark down "(.*)" imdbid "(\d{7})"$/);
+			$hash->{name}=$f_name;
+			$hash->{imdbid}=$f_imdbid;
+			$started=1;
+			$handled=1;
+		}
+		if(handle_field_line($line,$hash,$locations,$devices,$friends)) {
+			$handled=1;
+		}
+		# if the line is bizzare...
+		if($handled==0) {
+			croak('bad line ['.$line.']');
+		}
 	}
+	store_it($hash);
+	if($stats) {
+		print 'have_movie ['.$have_movie.']'."\n";
+		print 'dont_have_movie ['.$dont_have_movie.']'."\n";
+	}
+	if($do_work) {
+		$dbh->commit();
+	}
+	$dbh->disconnect();
+	return;
 }
-store_it($hash);
-if($stats) {
-	print 'have_movie ['.$have_movie.']'."\n";
-	print 'dont_have_movie ['.$dont_have_movie.']'."\n";
-}
-if($do_work) {
-	$dbh->commit();
-}
-$dbh->disconnect();
+
+# code
+
+main();

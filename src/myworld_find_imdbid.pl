@@ -13,6 +13,7 @@ use strict;
 use warnings;
 use diagnostics;
 use IMDB::Film qw();
+use Carp qw(croak);
 use DBI qw();
 use MyImdb qw();
 use MyUtils qw();
@@ -29,6 +30,9 @@ my($prog)=1;
 my($skip_have_imdb)=0;
 # should we check for indentity of directors and if so put the imdb ?
 my($do_directors)=0;
+
+# the database handle, set by main()
+my($dbh);
 
 # functions
 
@@ -50,7 +54,7 @@ sub get_directors {
 		print 'sql is ['.$sql.']'."\n";
 	}
 	my($sth)=$dbh->prepare($sql);
-	$sth->execute() or die 'SQL Error: ['.$DBI::errstr.']'."\n";
+	$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
 	my($rowhashref);
 	my(@directors);
 	while($rowhashref=$sth->fetchrow_hashref()) {
@@ -76,7 +80,7 @@ sub get_views {
 		print 'sql is ['.$sql.']'."\n";
 	}
 	my($sth)=$dbh->prepare($sql);
-	$sth->execute() or die 'SQL Error: ['.$DBI::errstr.']'."\n";
+	$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
 	my($rowhashref);
 	my(@views);
 	while($rowhashref=$sth->fetchrow_hashref()) {
@@ -124,32 +128,109 @@ sub my_menu {
 	);
 }
 
-# code
-
-my($dbh)=MyUtils::db_connect();
-
-# some variables for sql
-my($sql,$sth,$rowhashref);
-
-# lets create a hash of all movie imdb ids...
-my(%hashExternalCode);
-$sql='SELECT externalCode,externalId,workId FROM TbWkWorkExternal,TbExternalType WHERE TbExternalType.name=\'imdb_title_id\'';
-$sth=$dbh->prepare($sql);
-$sth->execute() or die 'SQL Error: ['.$DBI::errstr.']'."\n";
-while($rowhashref=$sth->fetchrow_hashref()) {
-	my($f_workId)=$rowhashref->{'workId'};
-	my($f_externalCode)=$rowhashref->{'externalCode'};
-	$hashExternalCode{$f_workId}=$f_externalCode;
-}
-if($debug) {
-	print 'got external codes'."\n";
+# load the imdb external codes of all works, keyed by work id
+sub get_external_codes {
+	my($sql,$sth,$rowhashref);
+	my(%hashExternalCode);
+	$sql='SELECT externalCode,externalId,workId FROM TbWkWorkExternal,TbExternalType WHERE TbExternalType.name=\'imdb_title_id\'';
+	$sth=$dbh->prepare($sql);
+	$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
+	while($rowhashref=$sth->fetchrow_hashref()) {
+		my($f_workId)=$rowhashref->{'workId'};
+		my($f_externalCode)=$rowhashref->{'externalCode'};
+		$hashExternalCode{$f_workId}=$f_externalCode;
+	}
+	return \%hashExternalCode;
 }
 
-# select all movies
-$sql='SELECT TbWkWork.id,TbWkWork.name,TbWkWork.remark FROM TbWkWork,TbWkWorkType WHERE TbWkWork.remark IS NOT NULL AND TbWkWork.typeId=TbWkWorkType.id AND TbWkWorkType.name in (\'video movie\')';
-$sth=$dbh->prepare($sql);
-$sth->execute() or die 'SQL Error: ['.$DBI::errstr.']'."\n";
-while($rowhashref=$sth->fetchrow_hashref()) {
+# let the user fix a movie we could not find over the web
+sub handle_unknown_movie {
+	my($movie,$data)=@_;
+	my($f_id,$f_name,$f_remark,$my_directors,$my_views)=@{$movie}{qw(id name remark directors views)};
+	if((!defined($data)) && defined($f_name)) {
+		print 'didnt find movie over the web'."\n";
+	}
+	if(!defined($f_name)) {
+		$f_name='NULL';
+	}
+	print 'f_id is ['.$f_id.']'."\n";
+	print 'f_name is ['.$f_name.']'."\n";
+	print 'f_remark is ['.$f_remark.']'."\n";
+	print 'my_directors is ['.$my_directors.']'."\n";
+	print 'my_views is ['.$my_views.']'."\n";
+	my($res);
+	$res=my_menu();
+	while($res ne 'q') {
+		print 'doing ['.$res.']'."\n";
+		if($res eq 'd') {
+			$dbh->do('DELETE FROM TbWkWorkAuthorization WHERE workId=?',undef,$f_id);
+			$dbh->do('DELETE FROM TbWkWorkChapter WHERE workId=?',undef,$f_id);
+			$dbh->do('DELETE FROM TbWkWorkContrib WHERE workId=?',undef,$f_id);
+			$dbh->do('DELETE FROM TbWkWorkExternal WHERE workId=?',undef,$f_id);
+			$dbh->do('DELETE FROM TbWkWorkViewPerson WHERE viewId IN (SELECT id FROM TbWkWorkView WHERE workId=?)',undef,$f_id);
+			$dbh->do('DELETE FROM TbWkWorkView WHERE workId=?',undef,$f_id);
+			$dbh->do('DELETE FROM TbWkWorkReview WHERE workId=?',undef,$f_id);
+			$dbh->do('DELETE FROM TbWkWorkAlias WHERE workId=?',undef,$f_id);
+			$dbh->do('DELETE FROM TbWkWork WHERE id=?',undef,$f_id);
+			$dbh->commit();
+		}
+		if($res eq 'n') {
+			my($movie_name)=MyUtils::get_from_user('give me the new movie name: ');
+			replace_movie_name($f_id,$movie_name);
+		}
+		if($res eq 'i') {
+			my($imdbid)=MyUtils::get_from_user('give me the new imdbid: ');
+			insert_imdbid($f_id,$imdbid);
+		}
+		if($res eq 'c') {
+			croak('this option is not currently implemented');
+		}
+		if($res eq 'r') {
+			$dbh->do('UPDATE TbWkWork SET remark=NULL WHERE id=?',undef,$f_id);
+			$dbh->commit();
+		}
+		$res=my_menu();
+	}
+	return;
+}
+
+# compare the directors we have with the ones from the web
+sub handle_directors {
+	my($f_id,$my_directors,$data)=@_;
+	if($debug) {
+		print 'imdb is ['.$data->{imdbID}.']'."\n";
+		print 'director is ['.$data->{director}.']'."\n";
+	}
+	if($my_directors ne $data->{director}) {
+		print 'directors are different'."\n";
+		print 'director is ['.$data->{director}.']'."\n";
+		print 'my_directors is ['.$my_directors.']'."\n";
+		if(MyUtils::show_yes_no_dialog('give me new name for movie(y/n)? ')) {
+			my($movie_name)=MyUtils::get_from_user('give me the new movie name: ');
+			replace_movie_name($f_id,$movie_name);
+		}
+		if(MyUtils::show_yes_no_dialog('give me new imdbid(y/n)? ')) {
+			my($imdbid)=MyUtils::get_from_user('give me the new imdbid: ');
+			insert_imdbid($f_id,$imdbid);
+		}
+		if(MyUtils::show_yes_no_dialog('proceeed anyway to set imdbid(y/n)? ')) {
+			# to remove the 'tt' prefix for imdb ids
+			my($imdbid)=substr($data->{imdbID},2);
+			insert_imdbid($f_id,$imdbid);
+		}
+	}
+	print 'DIRECTORS ARE THE SAME!'."\n";
+	# now lets commit the imdbid...
+	# to remove the 'tt' prefix for imdb ids
+	my($imdbid)=substr($data->{imdbID},2);
+	insert_imdbid($f_id,$imdbid);
+	print '============================================================'."\n";
+	return;
+}
+
+# handle one movie row
+sub handle_movie {
+	my($rowhashref,$hashExternalCode)=@_;
 	my($f_id)=$rowhashref->{'id'};
 	my($f_name)=$rowhashref->{'name'};
 	my($f_remark)=$rowhashref->{'remark'};
@@ -164,11 +245,11 @@ while($rowhashref=$sth->fetchrow_hashref()) {
 	}
 
 	# lets find if we have an imdb, if we don't have one -> skip
-	if(exists($hashExternalCode{$f_id}) && $skip_have_imdb) {
+	if(exists($hashExternalCode->{$f_id}) && $skip_have_imdb) {
 		if($debug) {
 			print 'already have imdbid for this movie'."\n";
 		}
-		next;
+		return;
 	}
 
 	# lets find the director from our own database, if we dont have one -> skip
@@ -180,7 +261,7 @@ while($rowhashref=$sth->fetchrow_hashref()) {
 		if($debug) {
 			print 'do not have director'."\n";
 		}
-		next;
+		return;
 	}
 	# lets find the views associated with that movie
 	my($my_views)=get_views($f_id);
@@ -192,80 +273,43 @@ while($rowhashref=$sth->fetchrow_hashref()) {
 		$data=MyImdb::get_movie_by_title($f_name);
 	}
 	if(!defined($f_name) || !defined($data)) {
-		if((!defined($data)) && defined($f_name)) {
-			print 'didnt find movie over the web'."\n";
-		}
-		if(!defined($f_name)) {
-			$f_name='NULL';
-		}
-		print 'f_id is ['.$f_id.']'."\n";
-		print 'f_name is ['.$f_name.']'."\n";
-		print 'f_remark is ['.$f_remark.']'."\n";
-		print 'my_directors is ['.$my_directors.']'."\n";
-		print 'my_views is ['.$my_views.']'."\n";
-		my($res);
-		$res=my_menu();
-		while($res ne 'q') {
-			print 'doing ['.$res.']'."\n";
-			if($res eq 'd') {
-				$dbh->do('DELETE FROM TbWkWorkAuthorization WHERE workId=?',undef,$f_id);
-				$dbh->do('DELETE FROM TbWkWorkChapter WHERE workId=?',undef,$f_id);
-				$dbh->do('DELETE FROM TbWkWorkContrib WHERE workId=?',undef,$f_id);
-				$dbh->do('DELETE FROM TbWkWorkExternal WHERE workId=?',undef,$f_id);
-				$dbh->do('DELETE FROM TbWkWorkViewPerson WHERE viewId IN (SELECT id FROM TbWkWorkView WHERE workId=?)',undef,$f_id);
-				$dbh->do('DELETE FROM TbWkWorkView WHERE workId=?',undef,$f_id);
-				$dbh->do('DELETE FROM TbWkWorkReview WHERE workId=?',undef,$f_id);
-				$dbh->do('DELETE FROM TbWkWorkAlias WHERE workId=?',undef,$f_id);
-				$dbh->do('DELETE FROM TbWkWork WHERE id=?',undef,$f_id);
-				$dbh->commit();
-			}
-			if($res eq 'n') {
-				my($movie_name)=MyUtils::get_from_user('give me the new movie name: ');
-				replace_movie_name($f_id,$movie_name);
-			}
-			if($res eq 'i') {
-				my($imdbid)=MyUtils::get_from_user('give me the new imdbid: ');
-				insert_imdbid($f_id,$imdbid);
-			}
-			if($res eq 'c') {
-				die('this option is not currently implemented');
-			}
-			if($res eq 'r') {
-				$dbh->do('UPDATE TbWkWork SET remark=NULL WHERE id=?',undef,$f_id);
-				$dbh->commit();
-			}
-			$res=my_menu();
-		}
+		handle_unknown_movie({
+			'id' => $f_id,
+			'name' => $f_name,
+			'remark' => $f_remark,
+			'directors' => $my_directors,
+			'views' => $my_views,
+		},$data);
 	}
 	if($do_directors) {
-		if($debug) {
-			print 'imdb is ['.$data->{imdbID}.']'."\n";
-			print 'director is ['.$data->{director}.']'."\n";
-		}
-		if($my_directors ne $data->{director}) {
-			print 'directors are different'."\n";
-			print 'director is ['.$data->{director}.']'."\n";
-			print 'my_directors is ['.$my_directors.']'."\n";
-			if(MyUtils::show_yes_no_dialog('give me new name for movie(y/n)? ')) {
-				my($movie_name)=MyUtils::get_from_user('give me the new movie name: ');
-				replace_movie_name($f_id,$movie_name);
-			}
-			if(MyUtils::show_yes_no_dialog('give me new imdbid(y/n)? ')) {
-				my($imdbid)=MyUtils::get_from_user('give me the new imdbid: ');
-				insert_imdbid($f_id,$imdbid);
-			}
-			if(MyUtils::show_yes_no_dialog('proceeed anyway to set imdbid(y/n)? ')) {
-				# to remove the 'tt' prefix for imdb ids
-				my($imdbid)=substr($data->{imdbID},2);
-				insert_imdbid($f_id,$imdbid);
-			}
-		}
-		print 'DIRECTORS ARE THE SAME!'."\n";
-		# now lets commit the imdbid...
-		# to remove the 'tt' prefix for imdb ids
-		my($imdbid)=substr($data->{imdbID},2);
-		insert_imdbid($f_id,$imdbid);
-		print '============================================================'."\n";
+		handle_directors($f_id,$my_directors,$data);
 	}
+	return;
 }
-$dbh->disconnect();
+
+sub main {
+	$dbh=MyUtils::db_connect();
+
+	# some variables for sql
+	my($sql,$sth,$rowhashref);
+
+	# lets create a hash of all movie imdb ids...
+	my($hashExternalCode)=get_external_codes();
+	if($debug) {
+		print 'got external codes'."\n";
+	}
+
+	# select all movies
+	$sql='SELECT TbWkWork.id,TbWkWork.name,TbWkWork.remark FROM TbWkWork,TbWkWorkType WHERE TbWkWork.remark IS NOT NULL AND TbWkWork.typeId=TbWkWorkType.id AND TbWkWorkType.name in (\'video movie\')';
+	$sth=$dbh->prepare($sql);
+	$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
+	while($rowhashref=$sth->fetchrow_hashref()) {
+		handle_movie($rowhashref,$hashExternalCode);
+	}
+	$dbh->disconnect();
+	return;
+}
+
+# code
+
+main();

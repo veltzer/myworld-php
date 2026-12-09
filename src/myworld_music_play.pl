@@ -14,6 +14,7 @@ use strict;
 use warnings;
 use diagnostics;
 use MP3::Tag qw();
+use Carp qw(croak);
 use DBI qw();
 use File::Spec qw();
 use MyUtils;
@@ -42,7 +43,7 @@ my($check_sec)=1;
 sub assert {
 	my($val,$msg)=@_;
 	if(!$val) {
-		die($msg);
+		croak($msg);
 	}
 }
 # this wraps calls to system()
@@ -56,7 +57,7 @@ sub my_system {
 		print STDERR 'my_system res is ['.$res.']'."\n";
 	}
 	if($res) {
-		die('error in system ['.join(',',@{$cmd}).'], result is ['.$res.']');
+		croak('error in system ['.join(',',@{$cmd}).'], result is ['.$res.']');
 	}
 	#return $res;
 }
@@ -74,7 +75,7 @@ for(my($i)=0;$i<@ARGV;$i++) {
 	my($absfile)=File::Spec->rel2abs($filename);
 	if($check_sec) {
 		if($absfile!~/^$music_folder/) {
-			die('cannot play out of music folder music');
+			croak('cannot play out of music folder music');
 		}
 	}
 	my($date)=mysql_now();
@@ -87,7 +88,7 @@ for(my($i)=0;$i<@ARGV;$i++) {
 	$mp3->config("autoinfo","ID3v2");
 	$mp3->get_tags();
 	if(!exists($mp3->{'ID3v2'})) {
-		die('do not have tag info on the file');
+		croak('do not have tag info on the file');
 	}
 	my($title)=$mp3->title();
 	my($track)=$mp3->track();

@@ -5,6 +5,7 @@ use warnings;
 
 # uses
 
+use Carp qw(croak);
 use Date::Manip;
 use Config::IniFiles;
 use DBI;
@@ -16,7 +17,7 @@ sub to_mysql {
 	my($string)=@_;
 	my($object)=Date::Manip::UnixDate($string,'%Y-%m-%d %T');
 	if(!defined($object)) {
-		die('bad convert for ['.$string.']');
+		croak('bad convert for ['.$string.']');
 	}
 	return($object);
 }
@@ -34,7 +35,7 @@ sub show_menu {
 		$response=<>;
 		# handle EOF
 		if(!defined($response)) {
-			die('eof reached');
+			croak('eof reached');
 		}
 		chomp($response);
 		if(length($response)!=1) {
@@ -111,7 +112,7 @@ sub handle_error {
 sub db_connect {
 	my($rcfile)=File::HomeDir->my_home.'/.perlmyworld.ini';
 	my($cfg);
-	$cfg=Config::IniFiles->new( -file => $rcfile ) || die('unable to access ini file '.$rcfile);
+	$cfg=Config::IniFiles->new( -file => $rcfile ) || croak('unable to access ini file '.$rcfile);
 	my($param_user)=$cfg->val('myworld', 'username');
 	my($param_pass)=$cfg->val('myworld', 'password');
 	my($param_host)=$cfg->val('myworld', 'hostname');
@@ -131,7 +132,7 @@ sub db_connect {
 		PrintWarn => 1,
 		PrintError => 1,
 		mysql_enable_utf8 => 1,
-	}) or die 'Connection Error: '.$DBI::errstr;
+	}) or croak 'Connection Error: '.DBI->errstr;
 	#$dbh->{HandleError} =\&handle_error;
 	return $dbh;
 }

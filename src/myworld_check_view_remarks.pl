@@ -12,6 +12,7 @@ use strict;
 use warnings;
 use diagnostics;
 use IMDB::Film qw();
+use Carp qw(croak);
 use DBI qw();
 use MyImdb qw();
 use MyUtils qw();
@@ -59,98 +60,156 @@ sub print_sorted_hash {
 	return;
 }
 
-# code
-
-# connect to the database
-my($dbh)=MyUtils::db_connect();
-
-# some variables for sql
-my($sql,$sth,$rowhashref);
-
-# lets create a hash of all locations,devices and friends...
-my(%hashLocation);
-$sql='SELECT id,name FROM TbLocation';
-$sth=$dbh->prepare($sql);
-$sth->execute() or die 'SQL Error: ['.$DBI::errstr.']'."\n";
-while($rowhashref=$sth->fetchrow_hashref()) {
-	my($f_id)=$rowhashref->{'id'};
-	my($f_name)=$rowhashref->{'name'};
-	if($debug) {
-		print 'f_id is ['.$f_id.']'."\n";
-		print 'f_name is ['.$f_name.']'."\n";
-	}
-	$hashLocation{$f_id}=$f_name;
-}
-my(%hashDevice);
-$sql='SELECT id,name FROM TbDevice';
-$sth=$dbh->prepare($sql);
-$sth->execute() or die 'SQL Error: ['.$DBI::errstr.']'."\n";
-while($rowhashref=$sth->fetchrow_hashref()) {
-	my($f_id)=$rowhashref->{'id'};
-	my($f_name)=$rowhashref->{'name'};
-	if($debug) {
-		print 'f_id is ['.$f_id.']'."\n";
-		print 'f_name is ['.$f_name.']'."\n";
-	}
-	$hashDevice{$f_id}=$f_name;
-}
-my(%hashFriend);
-$sql='SELECT TbIdPerson.id,TbIdPerson.firstname,TbIdPerson.surname,TbIdPerson.remark FROM TbIdPerson,TbIdGrpPerson,TbIdGrp WHERE TbIdGrp.name=\'friends\' AND TbIdGrp.id=TbIdGrpPerson.groupId AND TbIdGrpPerson.personId=TbIdPerson.id';
-$sth=$dbh->prepare($sql);
-$sth->execute() or die 'SQL Error: ['.$DBI::errstr.']'."\n";
-while($rowhashref=$sth->fetchrow_hashref()) {
-	my($f_id)=$rowhashref->{'id'};
-	my($f_firstname)=$rowhashref->{'firstname'};
-	my($f_surname)=$rowhashref->{'surname'};
-	my($f_remark)=$rowhashref->{'remark'};
-	my($f_name);
-	if(defined($f_firstname) && defined($f_surname)) {
-		$f_name=$f_firstname.' '.$f_surname;
-	} else {
-		if(defined($f_firstname)) {
-			$f_name=$f_firstname;
-		} else {
-			if(defined($f_surname)) {
-				$f_name=$f_surname;
-			} else {
-				$f_name=$f_remark;
-			}
+sub get_locations {
+	my($dbh)=@_;
+	my(%hash);
+	my($sql)='SELECT id,name FROM TbLocation';
+	my($sth)=$dbh->prepare($sql);
+	$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
+	my($rowhashref);
+	while($rowhashref=$sth->fetchrow_hashref()) {
+		my($f_id)=$rowhashref->{'id'};
+		my($f_name)=$rowhashref->{'name'};
+		if($debug) {
+			print 'f_id is ['.$f_id.']'."\n";
+			print 'f_name is ['.$f_name.']'."\n";
+			print 'f_name is ['.$f_name.']'."\n";
 		}
+		$hash{$f_id}=$f_name;
 	}
-	if($debug) {
-		print 'f_id is ['.$f_id.']'."\n";
-		print 'f_name is ['.$f_name.']'."\n";
-	}
-	$hashFriend{$f_id}=$f_name;
-}
-if($debug) {
-	print 'got locations,devices,friends'."\n";
+	return \%hash;
 }
 
+sub get_devices {
+	my($dbh)=@_;
+	my(%hash);
+	my($sql)='SELECT id,name FROM TbDevice';
+	my($sth)=$dbh->prepare($sql);
+	$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
+	my($rowhashref);
+	while($rowhashref=$sth->fetchrow_hashref()) {
+		my($f_id)=$rowhashref->{'id'};
+		my($f_name)=$rowhashref->{'name'};
+		if($debug) {
+			print 'f_id is ['.$f_id.']'."\n";
+			print 'f_name is ['.$f_name.']'."\n";
+		}
+		$hash{$f_id}=$f_name;
+	}
+	return \%hash;
+}
 
-# select all movies
-$sql='SELECT TbWkWorkView.id,TbWkWork.name,TbWkWorkView.remark,TbWkWorkView.todo,TbWkWorkView.locationId,TbWkWorkView.deviceId FROM TbWkWork,TbWkWorkType,TbWkWorkView WHERE TbWkWorkView.remark IS NOT NULL AND TbWkWork.typeId=TbWkWorkType.id AND TbWkWorkType.name in (\'video movie\', \'video clip\') AND TbWkWorkView.workId=TbWkWork.id';
-$sth=$dbh->prepare($sql);
-$sth->execute() or die 'SQL Error: ['.$DBI::errstr.']'."\n";
-while($rowhashref=$sth->fetchrow_hashref()) {
-	my($f_id)=$rowhashref->{'id'};
-	my($f_name)=$rowhashref->{'name'};
-	my($f_remark)=$rowhashref->{'remark'};
-	if(!defined($f_remark)) {
-		$f_remark='NULL';
+sub friend_name {
+	my($f_firstname,$f_surname,$f_remark)=@_;
+	if(defined($f_firstname) && defined($f_surname)) {
+		return $f_firstname.' '.$f_surname;
 	}
-	my($f_todo)=$rowhashref->{'todo'};
-	if(!defined($f_todo)) {
-		$f_todo='NULL';
+	if(defined($f_firstname)) {
+		return $f_firstname;
 	}
-	my($f_locationId)=$rowhashref->{'locationId'};
-	my($f_deviceId)=$rowhashref->{'deviceId'};
-	print 'f_id is ['.$f_id.']'."\n";
-	print 'f_name is ['.$f_name.']'."\n";
-	print 'f_remark is ['.$f_remark.']'."\n";
-	print 'f_todo is ['.$f_todo.']'."\n";
-	print 'f_locationId is ['.$f_locationId.'], '.$hashLocation{$f_locationId}."\n";
-	print 'f_deviceId is ['.$f_deviceId.'], '.$hashDevice{$f_deviceId}."\n";
+	if(defined($f_surname)) {
+		return $f_surname;
+	}
+	return $f_remark;
+}
+
+sub get_friends {
+	my($dbh)=@_;
+	my(%hashFriend);
+	my($sql)='SELECT TbIdPerson.id,TbIdPerson.firstname,TbIdPerson.surname,TbIdPerson.remark FROM TbIdPerson,TbIdGrpPerson,TbIdGrp WHERE TbIdGrp.name=\'friends\' AND TbIdGrp.id=TbIdGrpPerson.groupId AND TbIdGrpPerson.personId=TbIdPerson.id';
+	my($sth)=$dbh->prepare($sql);
+	$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
+	my($rowhashref);
+	while($rowhashref=$sth->fetchrow_hashref()) {
+		my($f_id)=$rowhashref->{'id'};
+		my($f_name)=friend_name($rowhashref->{'firstname'},$rowhashref->{'surname'},$rowhashref->{'remark'});
+		if($debug) {
+			print 'f_id is ['.$f_id.']'."\n";
+			print 'f_name is ['.$f_name.']'."\n";
+		}
+		$hashFriend{$f_id}=$f_name;
+	}
+	return \%hashFriend;
+}
+
+sub show_view {
+	my($view,$names)=@_;
+	print 'f_id is ['.$view->{'id'}.']'."\n";
+	print 'f_name is ['.$view->{'name'}.']'."\n";
+	print 'f_remark is ['.$view->{'remark'}.']'."\n";
+	print 'f_todo is ['.$view->{'todo'}.']'."\n";
+	print 'f_locationId is ['.$view->{'locationId'}.'], '.$names->{'location'}->{$view->{'locationId'}}."\n";
+	print 'f_deviceId is ['.$view->{'deviceId'}.'], '.$names->{'device'}->{$view->{'deviceId'}}."\n";
+	return;
+}
+
+# do what the user chose in the menu
+sub handle_choice {
+	my($dbh,$res,$view,$names)=@_;
+	my($f_id)=$view->{'id'};
+	if($res eq 'd') {
+		print_sorted_hash($names->{'device'});
+		my($newid)=MyUtils::get_from_user('give me the device id: ');
+		$dbh->do('UPDATE TbWkWorkView SET deviceId=? WHERE id=?',undef,$newid,$f_id);
+		$dbh->commit();
+		$view->{'deviceId'}=$newid;
+	}
+	if($res eq 'l') {
+		print_sorted_hash($names->{'location'});
+		my($newid)=MyUtils::get_from_user('give me the location id: ');
+		$dbh->do('UPDATE TbWkWorkView SET locationId=? WHERE id=?',undef,$newid,$f_id);
+		$dbh->commit();
+		$view->{'locationId'}=$newid;
+	}
+	if($res eq 'a') {
+		print_sorted_hash($names->{'friend'});
+		my($newid)=MyUtils::get_from_user('give me the friend id: ');
+		$dbh->do('INSERT TbWkWorkViewPerson (viewerId,viewId) VALUES(?,?)',undef,$newid,$f_id);
+		$dbh->commit();
+	}
+	if($res eq 'r') {
+		$dbh->do('UPDATE TbWkWorkView SET remark=NULL WHERE id=?',undef,$f_id);
+		$dbh->commit();
+	}
+	if($res eq 'i') {
+		my($newitem)=MyUtils::get_from_user('give me the new remark: ');
+		$dbh->do('UPDATE TbWkWorkView SET remark=? WHERE id=?',undef,$newitem,$f_id);
+		$dbh->commit();
+	}
+	if($res eq 'o') {
+		my($newitem)=MyUtils::get_from_user('give me the new todo: ');
+		$dbh->do('UPDATE TbWkWorkView SET todo=? WHERE id=?',undef,$newitem,$f_id);
+		$dbh->commit();
+	}
+	if($res eq 'n') {
+		$dbh->do('UPDATE TbWkWorkView SET todo=NULL WHERE id=?',undef,$f_id);
+		$dbh->commit();
+	}
+	if($res eq 'u') {
+		$dbh->do('UPDATE TbWkWorkView SET endViewDate=NOW() WHERE id=?',undef,$f_id);
+		$dbh->commit();
+	}
+	return;
+}
+
+# let the user handle one view
+sub handle_view {
+	my($dbh,$sth,$rowhashref,$names)=@_;
+	my($view)={
+		'id' => $rowhashref->{'id'},
+		'name' => $rowhashref->{'name'},
+		'remark' => $rowhashref->{'remark'},
+		'todo' => $rowhashref->{'todo'},
+		'locationId' => $rowhashref->{'locationId'},
+		'deviceId' => $rowhashref->{'deviceId'},
+	};
+	if(!defined($view->{'remark'})) {
+		$view->{'remark'}='NULL';
+	}
+	if(!defined($view->{'todo'})) {
+		$view->{'todo'}='NULL';
+	}
+	show_view($view,$names);
 	my($res);
 	$res=my_menu();
 	while($res ne 's') {
@@ -162,55 +221,40 @@ while($rowhashref=$sth->fetchrow_hashref()) {
 			$dbh->disconnect();
 			exit(1);
 		}
-		if($res eq 'd') {
-			print_sorted_hash(\%hashDevice);
-			my($newid)=MyUtils::get_from_user('give me the device id: ');
-			$dbh->do('UPDATE TbWkWorkView SET deviceId=? WHERE id=?',undef,$newid,$f_id);
-			$dbh->commit();
-			$f_deviceId=$newid;
-		}
-		if($res eq 'l') {
-			print_sorted_hash(\%hashLocation);
-			my($newid)=MyUtils::get_from_user('give me the location id: ');
-			$dbh->do('UPDATE TbWkWorkView SET locationId=? WHERE id=?',undef,$newid,$f_id);
-			$dbh->commit();
-			$f_locationId=$newid;
-		}
-		if($res eq 'a') {
-			print_sorted_hash(\%hashFriend);
-			my($newid)=MyUtils::get_from_user('give me the friend id: ');
-			$dbh->do('INSERT TbWkWorkViewPerson (viewerId,viewId) VALUES(?,?)',undef,$newid,$f_id);
-			$dbh->commit();
-		}
-		if($res eq 'r') {
-			$dbh->do('UPDATE TbWkWorkView SET remark=NULL WHERE id=?',undef,$f_id);
-			$dbh->commit();
-		}
-		if($res eq 'i') {
-			my($newitem)=MyUtils::get_from_user('give me the new remark: ');
-			$dbh->do('UPDATE TbWkWorkView SET remark=? WHERE id=?',undef,$newitem,$f_id);
-			$dbh->commit();
-		}
-		if($res eq 'o') {
-			my($newitem)=MyUtils::get_from_user('give me the new todo: ');
-			$dbh->do('UPDATE TbWkWorkView SET todo=? WHERE id=?',undef,$newitem,$f_id);
-			$dbh->commit();
-		}
-		if($res eq 'n') {
-			$dbh->do('UPDATE TbWkWorkView SET todo=NULL WHERE id=?',undef,$f_id);
-			$dbh->commit();
-		}
-		if($res eq 'u') {
-			$dbh->do('UPDATE TbWkWorkView SET endViewDate=NOW() WHERE id=?',undef,$f_id);
-			$dbh->commit();
-		}
-		print 'f_id is ['.$f_id.']'."\n";
-		print 'f_name is ['.$f_name.']'."\n";
-		print 'f_remark is ['.$f_remark.']'."\n";
-		print 'f_todo is ['.$f_todo.']'."\n";
-		print 'f_locationId is ['.$f_locationId.'], '.$hashLocation{$f_locationId}."\n";
-		print 'f_deviceId is ['.$f_deviceId.'], '.$hashDevice{$f_deviceId}."\n";
+		handle_choice($dbh,$res,$view,$names);
+		show_view($view,$names);
 		$res=my_menu();
 	}
+	return;
 }
-$dbh->disconnect();
+
+sub main {
+	# connect to the database
+	my($dbh)=MyUtils::db_connect();
+
+	# lets create a hash of all locations,devices and friends...
+	my($names)={
+		'location' => get_locations($dbh),
+		'device' => get_devices($dbh),
+		'friend' => get_friends($dbh),
+	};
+	if($debug) {
+		print 'got locations,devices,friends'."\n";
+	}
+
+
+	# select all movies
+	my($sql)='SELECT TbWkWorkView.id,TbWkWork.name,TbWkWorkView.remark,TbWkWorkView.todo,TbWkWorkView.locationId,TbWkWorkView.deviceId FROM TbWkWork,TbWkWorkType,TbWkWorkView WHERE TbWkWorkView.remark IS NOT NULL AND TbWkWork.typeId=TbWkWorkType.id AND TbWkWorkType.name in (\'video movie\', \'video clip\') AND TbWkWorkView.workId=TbWkWork.id';
+	my($sth)=$dbh->prepare($sql);
+	$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
+	my($rowhashref);
+	while($rowhashref=$sth->fetchrow_hashref()) {
+		handle_view($dbh,$sth,$rowhashref,$names);
+	}
+	$dbh->disconnect();
+	return;
+}
+
+# code
+
+main();

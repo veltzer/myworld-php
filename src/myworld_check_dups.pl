@@ -12,6 +12,7 @@ database.
 use strict;
 use warnings;
 use diagnostics;
+use Carp qw(croak);
 use DBI;
 use MyImdb qw();
 use MyUtils qw();
@@ -25,4 +26,4 @@ my($prog)=1;
 
 # code
 
-die('do not use this script, it is now deprecated');
+croak('do not use this script, it is now deprecated');

@@ -13,6 +13,7 @@ has been heard. Fix it to only retrieve works that have been viewed by "Mark Vel
 use strict;
 use warnings;
 use diagnostics;
+use Carp qw(carp croak);
 use DBI;
 use File::Basename qw();
 use Filesys::DiskUsage qw();
@@ -43,7 +44,7 @@ if($debug) {
 # lets create a hash of all work names
 my(%hash);
 my($sth)=$dbh->prepare($sql);
-$sth->execute() or die 'SQL Error: ['.$DBI::errstr.']'."\n";
+$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
 my($rowhashref);
 while($rowhashref=$sth->fetchrow_hashref()) {
 	my($f_name)=$rowhashref->{'name'};
@@ -68,7 +69,7 @@ for(my($i)=0;$i<@file_list;$i++) {
 		#print $suffix."\n";
 	}
 	if($suffix ne '') {
-		warn('suffix problem with '.$path);
+		carp('suffix problem with '.$path);
 		next;
 	}
 	if(!exists($hash{$filename})) {
@@ -84,6 +85,6 @@ for(my($i)=0;$i<@file_list;$i++) {
 		}
 	}
 }
-open(my $output_fh, '>', $output) || die('unable to open ['.$output.'] for writing');
+open(my $output_fh, '>', $output) || croak('unable to open ['.$output.'] for writing');
 print {$output_fh} @report;
-close($output_fh) || die('unable to close ['.$output.']');
+close($output_fh) || croak('unable to close ['.$output.']');
