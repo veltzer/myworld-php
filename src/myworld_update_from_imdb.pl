@@ -149,7 +149,7 @@ sub update_aliases {
 	return;
 }
 
-# update one work which has an imdbid
+# update one work which has an imdbid, returns 1 if imdb had its data
 sub update_from_imdb {
 	my($dbh,$f_id,$f_name,$imdb_id)=@_;
 	# check if it's a 'could not find' imdbid...
@@ -163,7 +163,7 @@ sub update_from_imdb {
 	my($imdbObj)=IMDB::Film->new(crit => $imdb_id);
 	if(!$imdbObj->status) {
 		print 'Could not get imdb data for imdb ['.$imdb_id.'], with error ['.$imdbObj->error.']'."\n";
-		return;
+		return 0;
 	}
 	if($do_check_title) {
 		check_title($dbh,$imdbObj,$f_id,$f_name,$imdb_id);
@@ -174,18 +174,18 @@ sub update_from_imdb {
 	if($do_aliases) {
 		update_aliases($dbh,$imdbObj,$f_id);
 	}
-	return;
+	return 1;
 }
 
-# handle one work, returns 1 if the work had a problem (no imdbid)
+# handle one work, returns (problem, updated): problem is 1 if the work
+# has no imdbid, updated is 1 if it was updated from imdb
 sub handle_work {
 	my($dbh,$external_hash,$rowhashref)=@_;
 	my($f_id)=$rowhashref->{'id'};
 	my($f_name)=$rowhashref->{'name'};
 	# find the imdbid of the movie
 	if(defined($external_hash->{$f_id})) {
-		update_from_imdb($dbh,$f_id,$f_name,$external_hash->{$f_id});
-		return 0;
+		return (0,update_from_imdb($dbh,$f_id,$f_name,$external_hash->{$f_id}));
 	}
 	if($prog) {
 		if(defined($f_name)) {
@@ -194,7 +194,7 @@ sub handle_work {
 			print 'NULL movie name with no imdbid'."\n";
 		}
 	}
-	return 1;
+	return (1,0);
 }
 
 sub main {
@@ -227,12 +227,14 @@ sub main {
 	$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
 	my($rowhashref);
 	while($rowhashref=$sth->fetchrow_hashref()) {
-		$prob+=handle_work($dbh,$external_hash,$rowhashref);
+		my($problem,$updated)=handle_work($dbh,$external_hash,$rowhashref);
+		$prob+=$problem;
+		$counter+=$updated;
 	}
 	$dbh->disconnect();
 
 	if($stats) {
-		print 'updated ['.$counter.'] lengths...'."\n";
+		print 'updated ['.$counter.'] works from imdb...'."\n";
 		print 'enountered ['.$prob.'] problems...'."\n";
 	}
 	return;

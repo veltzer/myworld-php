@@ -102,11 +102,10 @@ sub delete_work {
 	return $dbh->do('DELETE FROM TbWkWork WHERE id=?',undef,$f_id);
 }
 
+# a DBI HandleError callback: DBI passes the message and the handle
 sub handle_error {
-	my($rc)=$dbh->err;
-	my($str)=$dbh->errstr;
-	my($rv)=$dbh->state;
-	throw Error::Simple($str.','.$rv.','.$rv);
+	my($msg,$handle)=@_;
+	croak($msg.','.$handle->err.','.$handle->state);
 }
 
 sub db_connect {
@@ -124,7 +123,7 @@ sub db_connect {
 		$dsn.=';host='.$param_host;
 	}
 	if(defined($param_port)) {
-		$dsn.=';=port'.$param_port;
+		$dsn.=';port='.$param_port;
 	}
 	my($dbh)=DBI->connect($dsn, $param_user, $param_pass, {
 		RaiseError => 1,

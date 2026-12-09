@@ -173,7 +173,7 @@ sub handle_choice {
 		$dbh->commit();
 	}
 	if($res eq 'x') {
-		MyUtils::delete_movie($dbh,$view->{'movie_id'});
+		MyUtils::delete_work($dbh,$view->{'movie_id'});
 		$dbh->commit();
 		return 0;
 	}

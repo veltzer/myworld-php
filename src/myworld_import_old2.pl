@@ -315,7 +315,7 @@ sub handle_field_line {
 			croak('bad friend ['.$f_with.']');
 		}
 		$f_with=$friends->{$f_with};
-		push($hash->{with},$f_with);
+		push(@{$hash->{with}},$f_with);
 		$handled=1;
 	}
 	if($line=~/^\tremark: (.*)$/) {

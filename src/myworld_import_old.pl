@@ -53,6 +53,12 @@ my($debug)=1;
 my($do_db)=1;
 # do commit ?
 my($do_commit)=1;
+# the database handle, connected below and used by the handlers
+my($dbh);
+# the external type ids of imdb persons and titles
+#my($person_sql)='select id from TbExternalType where name=\'imdb_person_id\'';
+my($imdb_person_id)=42;
+my($imdb_title_id)=1;
 
 # functions
 
@@ -334,10 +340,6 @@ sub handle_review {
 
 # code
 
-my($dbh);
-#my($person_sql)='select id from TbExternalType where name=\'imdb_person_id\'';
-my($imdb_person_id)=42;
-my($imdb_title_id)=1;
 
 if($do_db) {
 	$dbh=MyUtils::db_connect();

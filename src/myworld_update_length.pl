@@ -62,22 +62,6 @@ my($do_video)=1;
 
 # functions
 
-# lets create a hash of all movie imdbids...
-sub get_external_hash {
-	my($dbh)=@_;
-	my(%external_hash);
-	my($id_sql)='SELECT externalCode,workId FROM TbWkWorkExternal';
-	my($sth)=$dbh->prepare($id_sql);
-	$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
-	my($rowhashref);
-	while($rowhashref=$sth->fetchrow_hashref()) {
-		my($f_workId)=$rowhashref->{'workId'};
-		my($f_externalCode)=$rowhashref->{'externalCode'};
-		$external_hash{$f_workId}=$f_externalCode;
-	}
-	return \%external_hash;
-}
-
 sub get_type {
 	my($f_typeId)=@_;
 	my($type);
@@ -238,15 +222,13 @@ sub main {
 		# set the auto increment for the ids to start at 1...
 		$dbh->do('ALTER TABLE TbWkWorkChapter AUTO_INCREMENT=1',undef);
 	}
-	# the external hash is not used below, but it is still queried
-	get_external_hash($dbh);
 	my($stat_update)=0;
 	my($stat_count)=0;
 	my($sth)=$dbh->prepare($sql);
 	$sth->execute() or croak 'SQL Error: ['.$sth->errstr.']'."\n";
 	my($rowhashref);
 	while($rowhashref=$sth->fetchrow_hashref()) {
-		$stat_update++;
+		$stat_count++;
 		$stat_update+=handle_work($dbh,$rowhashref);
 	}
 	$dbh->commit();
