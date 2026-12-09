@@ -46,8 +46,8 @@ my($line);
 my($movies)={};
 while($line=<>) {
 	chomp($line);
-	if($line=~/^mark down "(.*)" imdbid "(\d{7})"$/) {
-		my($f_name,$f_imdbid)=($line=~/^mark down "(.*)" imdbid "(\d{7})"$/);
+	if($line=~/^mark[ ]down[ ]"(.*)"[ ]imdbid[ ]"(\d{7})"$/x) {
+		my($f_name,$f_imdbid)=($line=~/^mark[ ]down[ ]"(.*)"[ ]imdbid[ ]"(\d{7})"$/x);
 		if(exists($movies->{$f_name})) {
 			if($movies->{$f_name} ne $f_imdbid) {
 				croak('bad imdb for movie ['.$f_name.']');

@@ -74,7 +74,7 @@ for(my($i)=0;$i<@ARGV;$i++) {
 	my($filename)=$ARGV[$i];
 	my($absfile)=File::Spec->rel2abs($filename);
 	if($check_sec) {
-		if($absfile!~/^$music_folder/) {
+		if($absfile!~/^(?-x:$music_folder)/x) {
 			croak('cannot play out of music folder music');
 		}
 	}

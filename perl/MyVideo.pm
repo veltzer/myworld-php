@@ -28,7 +28,7 @@ sub info {
  
  
 	# escaping characters
-	$file =~ s/(\W)/\\$1/g;
+	$file =~ s/(\W)/\\$1/gx;
  
 	open3( "</dev/null", ">/dev/null", \*ERPH, "$ffmpeg -i $file" ) or die "can't run $ffmpeg\n";
 	my @res = <ERPH>;
@@ -38,17 +38,17 @@ sub info {
 	print;
  
 		# duration
-		if (m!Duration: ([0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9])!) {
+		if (m!Duration:[ ]([0-9][0-9]:[0-9][0-9]:[0-9][0-9].[0-9][0-9])!x) {
 			$finfo{'duration'} = $1;
 		}
  
 		# bitrate
-		if (m!bitrate: (\d*) kb/s!) {
+		if (m!bitrate:[ ](\d*)[ ]kb/s!x) {
 			$finfo{'bitrate'} = $1;
 		}
  
 		# vcodec and vformat
-		if (/Video: (\w*), (\w*),/) {
+		if (/Video:[ ](\w*),[ ](\w*),/x) {
 			$finfo{'vcodec'} = $1;
 			$finfo{'vformat'} = $2;
 		}
@@ -56,7 +56,7 @@ sub info {
 	# Stream #0.1(und): Audio: aac, 48000 Hz, 1 channels, s16, 64 kb/s
  
 		# acodec, samplerate, stereo and audiorate
-		if (m!Audio: (\w*), (\d*) Hz, (\d*)!) {
+		if (m!Audio:[ ](\w*),[ ](\d*)[ ]Hz,[ ](\d*)!x) {
 			$finfo{'acodec'} = $1;
 			$finfo{'asamplerate'} = $2;
 			$finfo{'achannels'} = $3;

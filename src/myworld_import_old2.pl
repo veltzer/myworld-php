@@ -279,20 +279,20 @@ sub store_it {
 sub handle_field_line {
 	my($line,$hash,$locations,$devices,$friends)=@_;
 	my($handled)=0;
-	if($line=~/^\ttickets: (.*)$/) {
-		my($f_tickets)=($line=~/^\ttickets: (.*)$/);
+	if($line=~/^\ttickets:[ ](.*)$/x) {
+		my($f_tickets)=($line=~/^\ttickets:[ ](.*)$/x);
 		$hash->{tickets}=$f_tickets;
 		$handled=1;
 	}
 	# view fields
-	if($line=~/^\tdate: (.*)$/) {
-		my($f_date)=($line=~/^\tdate: (.*)$/);
+	if($line=~/^\tdate:[ ](.*)$/x) {
+		my($f_date)=($line=~/^\tdate:[ ](.*)$/x);
 		$f_date=MyUtils::to_mysql($f_date);
 		$hash->{date}=$f_date;
 		$handled=1;
 	}
-	if($line=~/^\tlocation: (.*)$/) {
-		my($f_location)=($line=~/^\tlocation: (.*)$/);
+	if($line=~/^\tlocation:[ ](.*)$/x) {
+		my($f_location)=($line=~/^\tlocation:[ ](.*)$/x);
 		if(!exists($locations->{$f_location})) {
 			croak('bad location ['.$f_location.']');
 		}
@@ -300,8 +300,8 @@ sub handle_field_line {
 		$hash->{location}=$f_location;
 		$handled=1;
 	}
-	if($line=~/^\tdevice: (.*)$/) {
-		my($f_device)=($line=~/^\tdevice: (.*)$/);
+	if($line=~/^\tdevice:[ ](.*)$/x) {
+		my($f_device)=($line=~/^\tdevice:[ ](.*)$/x);
 		if(!exists($devices->{$f_device})) {
 			croak('bad device ['.$f_device.']');
 		}
@@ -309,8 +309,8 @@ sub handle_field_line {
 		$hash->{device}=$f_device;
 		$handled=1;
 	}
-	if($line=~/^\twith: (.*)$/) {
-		my($f_with)=($line=~/^\twith: (.*)$/);
+	if($line=~/^\twith:[ ](.*)$/x) {
+		my($f_with)=($line=~/^\twith:[ ](.*)$/x);
 		if(!exists($friends->{$f_with})) {
 			croak('bad friend ['.$f_with.']');
 		}
@@ -318,19 +318,19 @@ sub handle_field_line {
 		push(@{$hash->{with}},$f_with);
 		$handled=1;
 	}
-	if($line=~/^\tremark: (.*)$/) {
-		my($f_remark)=($line=~/^\tremark: (.*)$/);
+	if($line=~/^\tremark:[ ](.*)$/x) {
+		my($f_remark)=($line=~/^\tremark:[ ](.*)$/x);
 		$hash->{remark}=$f_remark;
 		$handled=1;
 	}
 	# review fields
-	if($line=~/^\trating: (\d)$/) {
-		my($f_rating)=($line=~/^\trating: (\d)$/);
+	if($line=~/^\trating:[ ](\d)$/x) {
+		my($f_rating)=($line=~/^\trating:[ ](\d)$/x);
 		$hash->{rating}=$f_rating;
 		$handled=1;
 	}
-	if($line=~/^\treview: (.*)$/) {
-		my($f_review)=($line=~/^\treview: (.*)$/);
+	if($line=~/^\treview:[ ](.*)$/x) {
+		my($f_review)=($line=~/^\treview:[ ](.*)$/x);
 		$hash->{review}=$f_review;
 		$handled=1;
 	}
@@ -357,13 +357,13 @@ sub main {
 	while($line=<>) {
 		my($handled)=0;
 		chomp($line);
-		if($line=~/^mark down "(.*)" imdbid "(\d{7})"$/) {
+		if($line=~/^mark[ ]down[ ]"(.*)"[ ]imdbid[ ]"(\d{7})"$/x) {
 			if($started) {
 				store_it($hash);
 			}
 			$hash={};
 			$hash->{with}=[];
-			my($f_name,$f_imdbid)=($line=~/^mark down "(.*)" imdbid "(\d{7})"$/);
+			my($f_name,$f_imdbid)=($line=~/^mark[ ]down[ ]"(.*)"[ ]imdbid[ ]"(\d{7})"$/x);
 			$hash->{name}=$f_name;
 			$hash->{imdbid}=$f_imdbid;
 			$started=1;

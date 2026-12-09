@@ -92,8 +92,8 @@ sub store_duration {
 	my($dbh,$f_id,$duration)=@_;
 	print 'duration is ['.$duration.']...'."\n";
 	# 60 min (13 episodes)
-	if($duration=~/^\d+ min \(\d+ episodes\)$/) {
-		my($data_min,$data_episodes)=($duration=~/^(\d+) min \((\d+) episodes\)$/);
+	if($duration=~/^\d+[ ]min[ ]\(\d+[ ]episodes\)$/x) {
+		my($data_min,$data_episodes)=($duration=~/^(\d+)[ ]min[ ]\((\d+)[ ]episodes\)$/x);
 		my($stat_secs)=$data_min*60*$data_episodes;
 		$dbh->do('UPDATE TbWkWork SET length=? WHERE id=?',undef,$stat_secs,$f_id);
 		$dbh->do('UPDATE TbWkWork SET updatedLengthDate=NOW() WHERE id=?',undef,$f_id);
@@ -102,10 +102,10 @@ sub store_duration {
 		$dbh->commit();
 		return;
 	}
-	if($duration!~/^(.*\: )?\d+ min/) {
+	if($duration!~/^(?:.*\:[ ])?\d+[ ]min/x) {
 		croak('duration has a weird value ['.$duration.']');
 	}
-	my($country,$stat_secs)=($duration=~/^(.*\: )?(\d+) min/);
+	my($country,$stat_secs)=($duration=~/^(.*\:[ ])?(\d+)[ ]min/x);
 	$stat_secs*=60;
 	if($debug) {
 		print 'found secs='.$stat_secs."\n";

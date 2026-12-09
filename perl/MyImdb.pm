@@ -10,7 +10,7 @@ use YAML::Dumper qw();
 
 sub escapeSingleQuote {
 	my $str = shift;
-	$str =~ s/\'/\\'/g;
+	$str =~ s/\'/\\'/gx;
 	return $str;
 }
 
